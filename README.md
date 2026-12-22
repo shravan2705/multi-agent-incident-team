@@ -5,16 +5,12 @@
 Checkout is failing and the pager goes off. Instead of one agent drowning in logs, a **commander
 agent** runs the incident the way a real incident team does, delegating to **four specialist agents**:
 
-```
-                         ┌──────────────── commander ────────────────┐
-                         │ delegates, combines findings, decides     │
-                         │ rollback needs a human's approval         │
-                         └───┬──────────┬───────────┬───────────┬────┘
-                             ▼          ▼           ▼           ▼
-                         metrics      logs       changes      comms
-                     query_metric  search_logs  list_deploys  (writes the status page
-                                                deploy_diff    update + incident summary)
-```
+<picture>
+  <source media="(prefers-color-scheme: dark) and (max-width: 600px)" srcset="docs/flow-dark-narrow.svg">
+  <source media="(max-width: 600px)" srcset="docs/flow-light-narrow.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/flow-dark.svg">
+  <img src="docs/flow-light.svg" width="100%" alt="An alert goes to the commander agent, which delegates to metrics, logs, changes and comms specialists. Rollback needs a human's approval. After the rollback, the commander verifies recovery with the metrics specialist.">
+</picture>
 
 Each specialist is a full agent with its **own system prompt, own tools and own conversation**.
 It reads the raw data and sends back only a few sentences. The commander's "tools" *are* the
@@ -94,7 +90,7 @@ RESOLVED: payments v2.14.0 caused the outage (payments and checkout broken from 
 
 Who did what:
   agent      model calls tool calls chars read
-  commander            6          6      2,811
+  commander            6          6      2,882
   metrics              4         12     13,430
   logs                 3          3     70,122
   changes              3          2        499
@@ -102,7 +98,7 @@ Who did what:
 ```
 
 **Look at the last table.** The specialists read about **84,000 characters** of raw metrics, logs
-and diffs. The commander read **2,811**: just their findings. That's the main reason to split an
+and diffs. The commander read **2,882**: just their findings. That's the main reason to split an
 agent into a team. Each context stays small and focused, so the agent deciding never has to wade
 through raw logs.
 
@@ -142,6 +138,15 @@ fix"**, and the summary records the rollback as *recommended, declined by on-cal
 
 ## Design decisions worth copying
 
+What each agent read during the incident above:
+
+<picture>
+  <source media="(prefers-color-scheme: dark) and (max-width: 600px)" srcset="docs/results-dark-narrow.svg">
+  <source media="(max-width: 600px)" srcset="docs/results-light-narrow.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/results-dark.svg">
+  <img src="docs/results-light.svg" width="100%" alt="The logs agent reads 70,122 characters, metrics 13,430, the commander 2,882 and changes 499.">
+</picture>
+
 | Decision | Why |
 |---|---|
 | **Specialists are tools of the commander** | The commander needs no new machinery: `ask_logs_agent(question)` is a tool call like any other |
@@ -168,6 +173,16 @@ python3 respond.py --live
 - A full run is roughly 15–25 API calls, usually well under a dollar.
 - The commander asks two specialists in one turn. This demo runs them one after another; a
   production version would run them concurrently.
+
+## Security view
+
+How this project maps to the [OWASP Top 10 for Agentic Applications](https://genai.owasp.org/resource/owasp-top-10-for-agentic-applications-for-2026/), including what it does **not** cover.
+
+| Risk | Control in this repo | Proof | Not covered |
+|---|---|---|---|
+| **ASI03 Identity and Privilege Abuse** | Each specialist gets only its own tools; only the commander can request a rollback | `test_commander_delegates_through_tools` | Agents share one process and have no separate credentials |
+| **ASI08 Cascading Failures** | A failed rollback is escalated to a person instead of retried | `test_failed_rollback_is_escalated_not_retried` | Several incidents at once |
+| **ASI07 Insecure Inter-Agent Communication** | Specialists send back short findings, not raw logs | `test_commander_context_stays_small` | Findings are not signed or verified, so a hostile log line could influence one |
 
 ## Files
 

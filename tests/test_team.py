@@ -91,9 +91,12 @@ class LiveShapeTest(unittest.TestCase):
     def test_commander_delegates_through_tools(self):
         try:
             import anthropic
-            import httpx
         except ImportError:
             self.skipTest("anthropic not installed")
+        try:
+            import httpx2 as httpx     # anthropic 1.0 and later
+        except ImportError:
+            import httpx               # anthropic 0.x, the last to support Python 3.9
         sent = []
         replies = [
             {"stop_reason": "tool_use", "content": [{"type": "tool_use", "id": "toolu_1", "name": "ask_changes_agent",

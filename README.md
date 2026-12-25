@@ -23,6 +23,8 @@ Python standard library only. Runs offline with rule-based stand-ins for every a
 
 ## Quick start
 
+You need Python 3.9 or newer. Nothing to install for the offline mode.
+
 ```bash
 git clone https://github.com/shravan2705/multi-agent-incident-team
 cd multi-agent-incident-team
@@ -161,7 +163,7 @@ What each agent read during the incident above:
 
 ```bash
 pip install -r requirements.txt     # the anthropic SDK, only needed for --live
-ant auth login                      # or: export ANTHROPIC_API_KEY=...
+ant auth login                      # or: export ANTHROPIC_API_KEY=...  (ant CLI: https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart)
 python3 respond.py --live
 ```
 
